@@ -1,0 +1,1 @@
+1.用 Docker Compose 在本地部署 RocketMQ（NameServer + Broker + Dashboard），正确配置 brokerIP1，启动后打开 Dashboard 截图证明 Broker 正常注册。把 docker-compose.yml、broker.conf 和截图提交 Git。

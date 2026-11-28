@@ -1,0 +1,13 @@
+*.docx
+*.pdf
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
+~$*
+/.runtime/
+/.state/
+/验证日志/
+/提交记录.txt
+__pycache__/
+*.pyc

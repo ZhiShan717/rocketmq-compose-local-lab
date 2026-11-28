@@ -1,0 +1,82 @@
+name: rocketmq-lab-20261128
+
+services:
+  namesrv:
+    image: apache/rocketmq:5.3.2
+    user: "0:0"
+    command:
+      - sh
+      - -c
+      - >-
+        chown 3000:3000 /home/rocketmq/logs &&
+        exec setpriv --reuid=3000 --regid=3000 --init-groups sh mqnamesrv
+    environment:
+      JAVA_OPT_EXT: >-
+        -Xms256m -Xmx256m -Xmn64m
+        -XX:MaxDirectMemorySize=64m
+    mem_limit: 512m
+    restart: unless-stopped
+    volumes:
+      - namesrv-logs:/home/rocketmq/logs
+    networks:
+      rocketmq:
+        ipv4_address: 172.30.82.11
+
+  broker:
+    image: apache/rocketmq:5.3.2
+    user: "0:0"
+    command:
+      - sh
+      - -c
+      - >-
+        chown 3000:3000 /home/rocketmq/logs /home/rocketmq/store &&
+        exec setpriv --reuid=3000 --regid=3000 --init-groups
+        sh mqbroker -c /home/rocketmq/rocketmq-5.3.2/conf/broker.conf
+    environment:
+      NAMESRV_ADDR: namesrv:9876
+      JAVA_OPT_EXT: >-
+        -Xms512m -Xmx512m -Xmn128m
+        -XX:MaxDirectMemorySize=128m
+    mem_limit: 1g
+    restart: unless-stopped
+    stop_grace_period: 60s
+    depends_on:
+      - namesrv
+    volumes:
+      - ./broker.conf:/home/rocketmq/rocketmq-5.3.2/conf/broker.conf:ro
+      - broker-logs:/home/rocketmq/logs
+      - broker-store:/home/rocketmq/store
+    networks:
+      rocketmq:
+        ipv4_address: 172.30.82.12
+
+  dashboard:
+    image: apacherocketmq/rocketmq-dashboard:2.0.1
+    environment:
+      JAVA_OPTS: >-
+        -Xms128m -Xmx256m
+        -Dserver.port=8080
+        -Drocketmq.namesrv.addr=namesrv:9876
+        -Dcom.rocketmq.sendMessageWithVIPChannel=false
+    mem_limit: 512m
+    restart: unless-stopped
+    depends_on:
+      - namesrv
+      - broker
+    ports:
+      - "127.0.0.1:18080:8080"
+    networks:
+      rocketmq:
+        ipv4_address: 172.30.82.13
+
+networks:
+  rocketmq:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.30.82.0/24
+
+volumes:
+  namesrv-logs:
+  broker-logs:
+  broker-store:

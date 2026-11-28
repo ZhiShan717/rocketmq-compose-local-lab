@@ -1,0 +1,52 @@
+Compose服务状态与配置（01-compose.png）
+lab$ docker compose config --quiet
+lab$ docker compose ps --format 'table {{.Service}}\t{{.State}}\t{{.Ports}}'
+SERVICE     STATE     PORTS
+broker      running   9876/tcp, 10909/tcp, 10911-10912/tcp
+dashboard   running   127.0.0.1:18080->8080/tcp
+namesrv     running   9876/tcp, 10909/tcp, 10911-10912/tcp
+lab$ grep -E '^(brokerClusterName|brokerName|brokerId|namesrvAddr|brokerIP1)=' broker.conf
+brokerClusterName=LocalRocketMQCluster
+brokerName=broker-a
+brokerId=0
+namesrvAddr=namesrv:9876
+brokerIP1=172.30.82.12
+lab$ curl -sS -o /dev/null -w 'Dashboard HTTP %{http_code}\n' http://127.0.0.1:18080/
+Dashboard HTTP 200
+lab$
+
+----------------------------------------
+
+Broker注册核心列与启动日志（02-registration.png）
+lab$ docker compose exec -T -u 3000 broker java -Xms64m -Xmx128m -Xmn32m -XX:MaxDirectMemorySize=32m -cp '/home/rocketmq/rocketmq-5.3.2/conf:/home/rocketmq/rocketmq-5.3.2/lib/*' org.apache.rocketmq.tools.command.MQAdminStartup clusterList -n namesrv:9876 | tail -n 2 | cut -c 1-93
+#Cluster Name           #Broker Name            #BID  #Addr                  #Version        
+LocalRocketMQCluster    broker-a                0     172.30.82.12:10911     V5_3_2          
+lab$ docker compose logs broker | tail -n 1
+broker-1  | The broker[broker-a, 172.30.82.12:10911] boot success. serializeType=JSON and name server is namesrv:9876
+lab$ docker compose exec -T -u 3000 broker sh -c 'ls -ld /home/rocketmq/logs /home/rocketmq/store'
+drwxr-xr-x 3 rocketmq rocketmq 4096 Nov 28 05:42 /home/rocketmq/logs
+drwxr-xr-x 5 rocketmq rocketmq 4096 Nov 28 05:42 /home/rocketmq/store
+lab$
+
+----------------------------------------
+
+Dashboard集群页面（03-dashboard.png）
+页面标题：RocketMQ-Dashboard
+浏览器地址：http://127.0.0.1:18080/#/cluster
+
+RocketMQ-Dashboard
+OPS
+Dashboard
+Cluster
+Topic
+Consumer
+Producer
+Message
+DLQMessage
+MessageTrace
+ChangeLanguage 
+ChangeVersion 
+Cluster :
+LocalRocketMQCluster
+Broker	NO.	Address	Version	Produce Message TPS	Consumer Message TPS	Yesterday Produce Count	Yesterday Consume Count	Today Produce Count	Today Consume Count	Operation
+broker-a	0(master)	172.30.82.12:10911	V5_3_2	0.00	0.00	0	0	0	0	STATUS CONFIG
